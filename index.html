@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Pay Test</title>
+  <script async src="https://pay.google.com/gp/p/js/pay.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #ddd;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: none;
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: #888;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab.active {
+      color: #1a73e8;
+      border-bottom-color: #1a73e8;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Card */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid #e0e0e0;
+    }
+
+    /* Form rows */
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #1a1a1a;
+      background: #fafafa;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: #1a73e8;
+      background: #fff;
+    }
+
+    .field input[type="number"] { font-size: 16px; font-weight: 600; }
+
+    /* Checkboxes */
+    .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #333;
+      cursor: pointer;
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 5px 10px;
+      user-select: none;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .check-item input[type="checkbox"] { accent-color: #1a73e8; width: 14px; height: 14px; }
+    .check-item:has(input:checked) { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+
+    /* Row 2-col */
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Amount display */
+    .amount-big {
+      text-align: center;
+      padding: 18px 0 8px;
+    }
+
+    .amount-big .sym { font-size: 22px; color: #888; vertical-align: top; margin-top: 10px; margin-right: 2px; }
+    .amount-big .val { font-size: 56px; font-weight: 700; color: #1a1a1a; line-height: 1; }
+
+    /* Slider */
+    .slider-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+    .slider-row input[type="range"] { flex: 1; accent-color: #1a73e8; height: 4px; }
+    .slider-row span { font-size: 12px; color: #888; width: 36px; text-align: right; }
+
+    /* Quick picks */
+    .quick-picks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .qbtn {
+      flex: 1; min-width: 52px;
+      padding: 7px 4px;
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+    }
+    .qbtn:hover, .qbtn.active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+
+    /* Summary table */
+    .summary { border-top: 1px solid #eee; margin-top: 16px; padding-top: 12px; }
+    .srow { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 7px; }
+    .srow.total { font-size: 16px; font-weight: 700; color: #1a1a1a; border-top: 1px solid #eee; padding-top: 10px; margin-top: 4px; }
+    .srow.total span:last-child { color: #1a73e8; }
+
+    /* GPay button area */
+    #gpay-container { margin-top: 16px; }
+
+    .gpay-fallback {
+      width: 100%;
+      padding: 14px;
+      background: #000;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    .gpay-fallback:active { opacity: 0.85; }
+
+    /* Status */
+    #status-msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    #status-msg.success { background: #e6f4ea; color: #1e7e34; border: 1px solid #a8d5b5; display: block; }
+    #status-msg.error   { background: #fdecea; color: #c62828; border: 1px solid #f5c6c6; display: block; }
+    #status-msg.info    { background: #e8f0fe; color: #1a73e8; border: 1px solid #b3cef7; display: block; }
+
+    .apply-btn {
+      width: 100%;
+      padding: 12px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .apply-btn:hover { background: #1558b0; }
+    .apply-btn:active { background: #0f47a1; }
+
+    .note {
+      font-size: 12px;
+      color: #888;
+      background: #f9f9f9;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 10px 12px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+
+    .note strong { color: #555; }
+
+    .env-badge {
+      display: inline-block;
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      color: #856404;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      letter-spacing: 0.05em;
+    }
+
+    .hint { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+    .divider { height: 1px; background: #eee; margin: 16px 0; }
+  </style>
+</head>
+<body>
+
+<div style="max-width:460px; margin:0 auto;">
+
+  <div style="margin-bottom:4px;">
+    <span class="env-badge">TEST MODE — No real charges</span>
+  </div>
+  <h1 style="font-size:22px; font-weight:700; margin-bottom:4px;">Google Pay Tester</h1>
+  <p style="font-size:13px; color:#888; margin-bottom:20px;">Customise everything, then trigger the real Google Pay popup.</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('pay')">Payment</button>
+    <button class="tab" onclick="switchTab('config')">Settings</button>
+    <button class="tab" onclick="switchTab('button')">Button</button>
+  </div>
+
+  <div class="panel active" id="panel-pay">
+
+    <div class="card">
+      <h2>Amount</h2>
+
+      <div class="amount-big">
+        <span class="sym" id="curr-sym">$</span><span class="val" id="amount-display">5</span>
+      </div>
+
+      <div class="field" style="margin-top:12px;">
+        <label>Type exact amount</label>
+        <input type="number" id="manual-amount" min="0.01" max="99999" step="0.01" value="5.00" oninput="onManualInput(this.value)">
+      </div>
+
+      <div class="slider-row">
+        <span id="slider-min-label">$1</span>
+        <input type="range" id="amount-slider" min="1" max="500" value="5" step="1" oninput="onSlider(this.value)">
+        <span id="slider-max-label">$500</span>
+      </div>
+
+      <div class="field">
+        <label>Quick select</label>
+        <div class="quick-picks" id="quick-picks">
+          <button class="qbtn" onclick="setAmount(5)">$5</button>
+          <button class="qbtn" onclick="setAmount(10)">$10</button>
+          <button class="qbtn" onclick="setAmount(25)">$25</button>
+          <button class="qbtn" onclick="setAmount(50)">$50</button>
+          <button class="qbtn" onclick="setAmount(100)">$100</button>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="srow"><span id="item-label-display">Item</span><span id="summary-amount">$5.00</span></div>
+        <div class="srow"><span>Tax (<span id="tax-rate-display">0</span>%)</span><span id="summary-tax">$0.00</span></div>
+        <div class="srow total"><span>Total</span><span id="summary-total">$5.00</span></div>
+      </div>
+    </div>
+
+    <div id="gpay-container"></div>
+    <div id="status-msg"></div>
+
+    <div class="note">
+      <strong>Requirements for the real popup:</strong><br>
+      Android + Chrome · Google Pay app installed · card saved · page served over HTTPS.<br>
+     
+    </div>
+  </div>
+
+  <div class="panel" id="panel-config">
+
+    <div class="card">
+      <h2>Merchant Info</h2>
+      <div class="field">
+        <label>Merchant / Shop Name <span class="hint">(shown in Google Pay popup)</span></label>
+        <input type="text" id="cfg-merchant-name" value="Test Merchant Demo" placeholder="e.g. My Online Shop">
+      </div>
+      <div class="field">
+        <label>Merchant ID <span class="hint">(use 01234567890123456789 for TEST)</span></label>
+        <input type="text" id="cfg-merchant-id" value="01234567890123456789" placeholder="Your Google Pay merchant ID">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Transaction</h2>
+      <div class="row2">
+        <div class="field">
+          <label>Currency Code</label>
+          <select id="cfg-currency">
+            <option value="USD" selected>USD — US Dollar</option>
+            <option value="EUR">EUR — Euro</option>
+            <option value="GBP">GBP — Pound</option>
+            <option value="CAD">CAD — Canadian $</option>
+            <option value="AUD">AUD — Australian $</option>
+            <option value="JPY">JPY — Japanese Yen</option>
+            <option value="INR">INR — Indian Rupee</option>
+            <option value="MXN">MXN — Mexican Peso</option>
+            <option value="BRL">BRL — Brazilian Real</option>
+            <option value="SGD">SGD — Singapore $</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Country Code</label>
+          <select id="cfg-country">
+            <option value="US" selected>US</option>
+            <option value="GB">GB</option>
+            <option value="CA">CA</option>
+            <option value="AU">AU</option>
+            <option value="DE">DE</option>
+            <option value="FR">FR</option>
+            <option value="IN">IN</option>
+            <option value="JP">JP</option>
+            <option value="SG">SG</option>
+            <option value="MX">MX</option>
+            <option value="BR">BR</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Price Status</label>
+          <select id="cfg-price-status">
+            <option value="FINAL" selected>FINAL</option>
+            <option value="ESTIMATED">ESTIMATED</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tax % (added to total)</label>
+          <input type="number" id="cfg-tax" min="0" max="100" step="0.1" value="0" placeholder="e.g. 8.5">
+        </div>
+      </div>
+      <div class="field">
+        <label>Item / Product Label</label>
+        <input type="text" id="cfg-item-label" value="Item" placeholder="e.g. Premium Plan">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Accepted Cards</h2>
+      <div class="field">
+        <label>Card Networks</label>
+        <div class="check-group">
+          <label class="check-item"><input type="checkbox" class="card-network" value="VISA" checked> Visa</label>
+          <label class="check-item"><input type="checkbox" class="card-network" value="MASTERCARD" checked> Mastercard</label>
+          <label class="check-item"><input type="checkbox" class="card-network" value="AMEX" checked> Amex</label>
+          <label class="check-item"><input type="checkbox" class="card-network" value="DISCOVER" checked> Discover</label>
+          <label class="check-item"><input type="checkbox" class="card-network" value="JCB"> JCB</label>
+          <label class="check-item"><input type="checkbox" class="card-network" value="INTERAC"> Interac</label>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>Auth Methods</label>
+        <div class="check-group">
+          <label class="check-item"><input type="checkbox" class="auth-method" value="PAN_ONLY" checked> PAN Only</label>
+          <label class="check-item"><input type="checkbox" class="auth-method" value="CRYPTOGRAM_3DS" checked> 3DS Cryptogram</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Amount Slider Range</h2>
+      <div class="row2">
+        <div class="field">
+          <label>Min ($)</label>
+          <input type="number" id="cfg-slider-min" value="1" min="0" step="1">
+        </div>
+        <div class="field">
+          <label>Max ($)</label>
+          <input type="number" id="cfg-slider-max" value="500" min="1" step="1">
+        </div>
+      </div>
+    </div>
+
+    <button class="apply-btn" onclick="applySettings()">✓ Apply Settings</button>
+    <div id="settings-status" style="font-size:12px;color:#1a73e8;margin-top:10px;text-align:center;"></div>
+  </div>
+
+  <div class="panel" id="panel-button">
+
+    <div class="card">
+      <h2>Button Style</h2>
+
+      <div class="field">
+        <label>Button Type</label>
+        <select id="cfg-btn-type">
+          <option value="pay" selected>pay — "Buy with G Pay"</option>
+          <option value="book">book — "Book with G Pay"</option>
+          <option value="buy">buy — "Buy with G Pay"</option>
+          <option value="checkout">checkout — "Checkout with G Pay"</option>
+          <option value="donate">donate — "Donate with G Pay"</option>
+          <option value="order">order — "Order with G Pay"</option>
+          <option value="subscribe">subscribe — "Subscribe with G Pay"</option>
+          <option value="plain">plain — just the G icon</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Button Color</label>
+        <select id="cfg-btn-color">
+          <option value="black" selected>Black (default)</option>
+          <option value="white">White</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Button Locale (language)</label>
+        <select id="cfg-btn-locale">
+          <option value="en" selected>en — English</option>
+          <option value="es">es — Spanish</option>
+          <option value="fr">fr — French</option>
+          <option value="de">de — German</option>
+          <option value="pt">pt — Portuguese</option>
+          <option value="ja">ja — Japanese</option>
+          <option value="ko">ko — Korean</option>
+          <option value="zh">zh — Chinese</option>
+          <option value="ar">ar — Arabic</option>
+          <option value="hi">hi — Hindi</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Button Radius (px)</label>
+        <input type="number" id="cfg-btn-radius" value="4" min="0" max="50" step="1">
+        <div class="hint">Controls corner roundness of the button (0 = square, 50 = pill)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Preview</h2>
+      <div id="btn-preview" style="background:#eee;padding:16px;border-radius:8px;text-align:center;font-size:13px;color:#888;">
+        Preview appears on the Payment tab — apply settings first.
+      </div>
+    </div>
+
+    <button class="apply-btn" onclick="applySettings()">✓ Apply &amp; Rebuild Button</button>
+  </div>
+
+</div>
+
+<script>
+  let currentAmount = 5;
+  let paymentsClient = null;
+
+  const CURRENCY_SYMS = {
+    USD:'$', EUR:'€', GBP:'£', CAD:'$', AUD:'$',
+    JPY:'¥', INR:'₹', MXN:'$', BRL:'R$', SGD:'$'
+  };
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.panel');
+    const map = { pay:0, config:1, button:2 };
+    tabs[map[name]].classList.add('active');
+    panels[map[name]].classList.add('active');
+  }
+
+  function getCurrency()  { return document.getElementById('cfg-currency').value; }
+  function getTaxRate()   { return parseFloat(document.getElementById('cfg-tax').value) || 0; }
+  function getCurrSym()   { return CURRENCY_SYMS[getCurrency()] || getCurrency() + ' '; }
+
+  function fmt(n) {
+    const sym = getCurrSym();
+    return sym + n.toFixed(2);
+  }
+
+  function updateDisplay(dollars) {
+    currentAmount = dollars;
+    const sym = getCurrSym();
+    document.getElementById('curr-sym').textContent = sym;
+    document.getElementById('amount-display').textContent = dollars.toFixed(2);
+    document.getElementById('manual-amount').value = dollars.toFixed(2);
+
+    const tax   = dollars * (getTaxRate() / 100);
+    const total = dollars + tax;
+
+    document.getElementById('summary-amount').textContent = fmt(dollars);
+    document.getElementById('summary-tax').textContent    = fmt(tax);
+    document.getElementById('summary-total').textContent  = fmt(total);
+    document.getElementById('tax-rate-display').textContent = getTaxRate();
+
+    const itemLabel = document.getElementById('cfg-item-label').value || 'Item';
+    document.getElementById('item-label-display').textContent = itemLabel;
+  }
+
+  function setAmount(dollars) {
+    currentAmount = dollars;
+    const slider = document.getElementById('amount-slider');
+    if (dollars >= parseFloat(slider.min) && dollars <= parseFloat(slider.max)) {
+      slider.value = dollars;
+    }
+    document.querySelectorAll('.qbtn').forEach(b => {
+      b.classList.toggle('active', parseFloat(b.textContent.replace(/[^0-9.]/g,'')) === dollars);
+    });
+    updateDisplay(dollars);
+    showStatus('','');
+  }
+
+  function onSlider(val) {
+    const v = parseFloat(val);
+    document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+    updateDisplay(v);
+    showStatus('','');
+  }
+
+  function onManualInput(val) {
+    const v = parseFloat(val);
+    if (!isNaN(v) && v > 0) {
+      updateDisplay(v);
+      document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+    }
+  }
+
+  function showStatus(msg, type) {
+    const el = document.getElementById('status-msg');
+    el.className = type;
+    el.textContent = msg;
+    if (!type) el.style.display = 'none';
+  }
+
+  function applySettings() {
+    const sMin = parseFloat(document.getElementById('cfg-slider-min').value) || 1;
+    const sMax = parseFloat(document.getElementById('cfg-slider-max').value) || 500;
+    const slider = document.getElementById('amount-slider');
+    slider.min = sMin;
+    slider.max = sMax;
+    document.getElementById('slider-min-label').textContent = getCurrSym() + sMin;
+    document.getElementById('slider-max-label').textContent = getCurrSym() + sMax;
+
+    updateDisplay(currentAmount);
+
+    paymentsClient = null;
+    waitForGPay();
+
+    document.getElementById('settings-status').textContent = '✓ Settings applied!';
+    setTimeout(() => document.getElementById('settings-status').textContent = '', 2000);
+    showStatus('', '');
+  }
+
+  function getNetworks() {
+    const checked = [...document.querySelectorAll('.card-network:checked')].map(c => c.value);
+    return checked.length ? checked : ['VISA','MASTERCARD'];
+  }
+
+  function getAuthMethods() {
+    const checked = [...document.querySelectorAll('.auth-method:checked')].map(c => c.value);
+    return checked.length ? checked : ['PAN_ONLY'];
+  }
+
+  function getBaseCardPaymentMethod() {
+    return {
+      type: 'CARD',
+      parameters: {
+        allowedAuthMethods: getAuthMethods(),
+        allowedCardNetworks: getNetworks()
+      }
+    };
+  }
+
+  function getCardPaymentMethodWithToken() {
+    return Object.assign({}, getBaseCardPaymentMethod(), {
+      tokenizationSpecification: {
+        type: 'PAYMENT_GATEWAY',
+        parameters: {
+          gateway: 'example',
+          gatewayMerchantId: 'exampleGatewayMerchantId'
+        }
+      }
+    });
+  }
+
+  function getGooglePaymentsClient() {
+    if (!paymentsClient) {
+      paymentsClient = new google.payments.api.PaymentsClient({ environment: 'TEST' });
+    }
+    return paymentsClient;
+  }
+
+  function getTotalWithTax() {
+    const tax = currentAmount * (getTaxRate() / 100);
+    return (currentAmount + tax).toFixed(2);
+  }
+
+  function getPaymentDataRequest() {
+    const merchantName = document.getElementById('cfg-merchant-name').value || 'Test Merchant';
+    const merchantId   = document.getElementById('cfg-merchant-id').value   || '01234567890123456789';
+    const currency     = getCurrency();
+    const country      = document.getElementById('cfg-country').value;
+    const priceStatus  = document.getElementById('cfg-price-status').value;
+
+    return {
+      apiVersion: 2,
+      apiVersionMinor: 0,
+      allowedPaymentMethods: [getCardPaymentMethodWithToken()],
+      transactionInfo: {
+        totalPriceStatus: priceStatus,
+        totalPrice: getTotalWithTax(),
+        currencyCode: currency,
+        countryCode: country
+      },
+      merchantInfo: {
+        merchantName: merchantName,
+        merchantId: merchantId
+      }
+    };
+  }
+
+  function onGooglePayLoaded() {
+    const client = getGooglePaymentsClient();
+    client.isReadyToPay({
+      apiVersion: 2,
+      apiVersionMinor: 0,
+      allowedPaymentMethods: [getBaseCardPaymentMethod()]
+    })
+    .then(res => {
+      if (res.result) {
+        addGooglePayButton();
+      } else {
+        showFallback('Google Pay not available on this device/browser.');
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      showFallback('Could not initialise Google Pay.');
+    });
+  }
+
+  function addGooglePayButton() {
+    const btnType   = document.getElementById('cfg-btn-type').value;
+    const btnColor  = document.getElementById('cfg-btn-color').value;
+    const btnLocale = document.getElementById('cfg-btn-locale').value;
+    const btnRadius = parseInt(document.getElementById('cfg-btn-radius').value) || 4;
+
+    const client = getGooglePaymentsClient();
+    const button = client.createButton({
+      onClick: onGooglePaymentButtonClicked,
+      buttonSizeMode: 'fill',
+      buttonType: btnType,
+      buttonColor: btnColor,
+      buttonLocale: btnLocale,
+      buttonRadius: btnRadius
+    });
+
+    const container = document.getElementById('gpay-container');
+    container.innerHTML = '';
+    container.appendChild(button);
+  }
+
+  function showFallback(reason) {
+    const container = document.getElementById('gpay-container');
+    container.innerHTML = `
+      <button class="gpay-fallback" onclick="demoClick()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#fff" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+        Buy with Google Pay
+      </button>`;
+    showStatus('ⓘ ' + reason, 'info');
+  }
+
+  function demoClick() {
+    showStatus('✓ On Android + HTTPS + Google Pay installed, the real sheet would open here.', 'info');
+  }
+
+  function onGooglePaymentButtonClicked() {
+    const client = getGooglePaymentsClient();
+    client.loadPaymentData(getPaymentDataRequest())
+      .then(data => {
+        console.log('TEST token:', JSON.stringify(data, null, 2));
+        showStatus('✓ TEST payment authorised for ' + getCurrSym() + getTotalWithTax() + ' — no real charge!', 'success');
+      })
+      .catch(err => {
+        if (err.statusCode === 'CANCELED') {
+          showStatus('Payment cancelled.', 'info');
+        } else {
+          console.error(err);
+          showStatus('Error: ' + (err.statusMessage || JSON.stringify(err)), 'error');
+        }
+      });
+  }
+
+  function waitForGPay() {
+    if (typeof google !== 'undefined' && google.payments) {
+      onGooglePayLoaded();
+    } else {
+      setTimeout(waitForGPay, 200);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateDisplay(5);
+    waitForGPay();
+  });
+</script>
+</body>
+</html>
